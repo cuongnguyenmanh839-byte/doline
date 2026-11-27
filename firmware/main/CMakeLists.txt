@@ -1,0 +1,13 @@
+idf_component_register(SRCS "main.c"
+                             "application/app.c"
+                             "hardware/led/src/led.c"
+                             "hardware/mortor/src/mortor.c"
+                             "hardware/line_sensor/src/line_sensor.c"
+                             "hardware/ble_cal/src/ble_cal.c"
+                        INCLUDE_DIRS "."
+                                     "application"
+                                     "hardware/led/inc"
+                                     "hardware/mortor/inc"
+                                     "hardware/line_sensor/inc"
+                                     "hardware/ble_cal/inc"
+                        REQUIRES driver esp_adc nvs_flash bt)

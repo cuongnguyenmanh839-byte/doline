@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOLINE C3 — Cali Line qua BLE</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+    --blue: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --purple: #a855f7;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: #334155; color: var(--muted); }
+  .badge.ok { background: #14532d; color: #86efac; }
+  .badge.cal { background: #78350f; color: #fde68a; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid #334155; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: none; border-radius: 10px; padding: 12px 10px; font-weight: 700; font-size: 0.92rem;
+    cursor: pointer; color: #fff; transition: transform .08s, opacity .15s;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-blue { background: #0284c7; }
+  .btn-green { background: #16a34a; }
+  .btn-red { background: #dc2626; }
+  .btn-amber { background: #d97706; }
+  .btn-purple { background: #7c3aed; }
+  .btn-gray { background: #475569; }
+  .sensors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .sensor {
+    background: #0f172a; border-radius: 10px; padding: 8px 6px; text-align: center;
+    border: 2px solid #334155; transition: border-color .1s, background .1s;
+  }
+  .sensor.on { border-color: var(--green); background: #052e16; }
+  .bar-wrap { height: 90px; background: #1e293b; border-radius: 6px; position: relative; overflow: hidden; margin: 6px 0; }
+  .bar { position: absolute; bottom: 0; left: 0; right: 0; background: var(--blue); transition: height .1s; }
+  .sensor.on .bar { background: var(--green); }
+  .thr-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--amber); }
+  .val { font-size: 0.95rem; font-weight: 700; }
+  .thr { font-size: 0.72rem; color: var(--amber); }
+  .lbl { font-size: 0.72rem; color: var(--muted); }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  input[type=range] { flex: 1; accent-color: var(--blue); }
+  #log { font-family: monospace; font-size: 0.75rem; color: var(--muted); max-height: 90px; overflow-y: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>
+    <span>🚗 DOLINE C3 — BLE Cali</span>
+    <span id="statusBadge" class="badge">Chưa kết nối</span>
+  </h1>
+
+  <div class="card">
+    <div class="row">
+      <button id="btnConnect" class="btn-blue" onclick="toggleConnect()">📡 Kết nối BLE</button>
+      <button id="btnState" class="btn-gray" disabled>Trạng thái: ---</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>4 Mắt Cảm Biến Dò Line (Real-time)</strong>
+      <span id="lineModeTxt" class="lbl">Line: ĐEN</span>
+    </div>
+    <div class="sensors">
+      <div class="sensor" id="s0"><div class="lbl">S1 (Trái 1)</div><div class="bar-wrap"><div class="bar" id="b0"></div><div class="thr-line" id="tl0"></div></div><div class="val" id="v0">0</div><div class="thr" id="t0">T:1800</div></div>
+      <div class="sensor" id="s1"><div class="lbl">S2 (Trái 2)</div><div class="bar-wrap"><div class="bar" id="b1"></div><div class="thr-line" id="tl1"></div></div><div class="val" id="v1">0</div><div class="thr" id="t1">T:1800</div></div>
+      <div class="sensor" id="s2"><div class="lbl">S3 (Phải 2)</div><div class="bar-wrap"><div class="bar" id="b2"></div><div class="thr-line" id="tl2"></div></div><div class="val" id="v2">0</div><div class="thr" id="t2">T:1800</div></div>
+      <div class="sensor" id="s3"><div class="lbl">S4 (Phải 1)</div><div class="bar-wrap"><div class="bar" id="b3"></div><div class="thr-line" id="tl3"></div></div><div class="val" id="v3">0</div><div class="thr" id="t3">T:1800</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>🎯 Cân chỉnh đường Line (Lưu vào Flash)</strong>
+    <p class="lbl" style="margin:6px 0 10px;">Bấm <b>Bắt đầu Cali</b> → Lắc đầu xe qua vạch line & nền sân 3–5 giây → Bấm <b>Lưu Cali</b>.</p>
+    <div class="row">
+      <button class="btn-amber need-conn" disabled onclick="sendCmd('CAL_START')">⚙️ Bắt đầu Cali</button>
+      <button class="btn-green need-conn" disabled onclick="sendCmd('CAL_STOP')">💾 Lưu Cali (NVS)</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button class="btn-gray need-conn" disabled onclick="sendCmd('LINE_BLACK')">⬛ Line Đen</button>
+      <button class="btn-purple need-conn" disabled onclick="sendCmd('LINE_WHITE')">⬜ Line Trắng</button>
+    </div>
+    <div style="margin-top:8px;">
+      <button class="btn-gray need-conn" style="width:100%;" disabled onclick="sendCmd('CAL_RESET')">🔄 Đặt lại ngưỡng mặc định (1800)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>🏎️ Điều khiển Chạy / Dừng & Tốc độ</strong>
+    <div class="row" style="margin-top:8px;">
+      <button class="btn-green need-conn" disabled onclick="sendCmd('RUN')">▶️ CHẠY (RUN)</button>
+      <button class="btn-red need-conn" disabled onclick="sendCmd('STOP')">⏹️ DỪNG (STOP)</button>
+    </div>
+    <div class="slider-row">
+      <span class="lbl">Tốc độ:</span>
+      <input id="spdSlider" type="range" min="30" max="130" value="100" disabled oninput="spdVal.textContent=this.value" onchange="sendCmd('SPEED ' + this.value)">
+      <strong id="spdVal">100</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="log">Sẵn sàng. Dùng Chrome trên Android hoặc Windows để kết nối BLE tới "DOLINE_C3".</div>
+  </div>
+
+<script>
+const NUS_SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+let device = null, rxChar = null, txChar = null, rxBuf = '';
+
+function addLog(msg) {
+  const el = document.getElementById('log');
+  el.textContent = msg + '\n' + el.textContent.slice(0, 400);
+}
+
+function setConnected(ok) {
+  document.getElementById('btnConnect').textContent = ok ? '🔌 Ngắt kết nối' : '📡 Kết nối BLE';
+  const b = document.getElementById('statusBadge');
+  b.textContent = ok ? 'Đã kết nối' : 'Chưa kết nối';
+  b.className = 'badge ' + (ok ? 'ok' : '');
+  document.querySelectorAll('.need-conn').forEach(el => el.disabled = !ok);
+  document.getElementById('spdSlider').disabled = !ok;
+}
+
+async function toggleConnect() {
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+    setConnected(false);
+    return;
+  }
+  try {
+    if (!navigator.bluetooth) {
+      alert('Trình duyệt không hỗ trợ Web Bluetooth! Hãy mở bằng Google Chrome hoặc Edge.');
+      return;
+    }
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'DOLINE' }, { services: [NUS_SVC] }],
+      optionalServices: [NUS_SVC]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      setConnected(false);
+      addLog('Đã ngắt kết nối BLE.');
+    });
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(NUS_SVC);
+    rxChar = await svc.getCharacteristic(NUS_RX);
+    txChar = await svc.getCharacteristic(NUS_TX);
+    await txChar.startNotifications();
+    txChar.addEventListener('characteristicvaluechanged', onNotify);
+    setConnected(true);
+    addLog('Kết nối thành công tới ' + device.name);
+    await sendCmd('STATUS');
+  } catch (e) {
+    addLog('Lỗi BLE: ' + e.message);
+  }
+}
+
+async function sendCmd(cmd) {
+  if (!rxChar) return;
+  try {
+    const data = new TextEncoder().encode(cmd + '\n');
+    if (rxChar.writeValueWithoutResponse) {
+      await rxChar.writeValueWithoutResponse(data);
+    } else {
+      await rxChar.writeValue(data);
+    }
+    addLog('> ' + cmd);
+  } catch (e) {
+    addLog('Lỗi gửi lệnh: ' + e.message);
+  }
+}
+
+function onNotify(ev) {
+  rxBuf += new TextDecoder().decode(ev.target.value);
+  let idx;
+  while ((idx = rxBuf.indexOf('\n')) >= 0) {
+    const line = rxBuf.slice(0, idx).trim();
+    rxBuf = rxBuf.slice(idx + 1);
+    handleLine(line);
+  }
+}
+
+function handleLine(line) {
+  if (line.startsWith('D,')) {
+    const p = line.split(',');
+    if (p.length < 13) return;
+    const raw = [+p[1], +p[2], +p[3], +p[4]];
+    const thr = [+p[5], +p[6], +p[7], +p[8]];
+    const bits = p[9];
+    const st = p[10];
+    const inv = +p[11];
+    const spd = +p[12];
+
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('v' + i).textContent = raw[i];
+      document.getElementById('t' + i).textContent = 'T:' + thr[i];
+      document.getElementById('b' + i).style.height = Math.min(100, (raw[i] / 4095) * 100) + '%';
+      document.getElementById('tl' + i).style.bottom = Math.min(100, (thr[i] / 4095) * 100) + '%';
+      document.getElementById('s' + i).className = 'sensor' + (bits[i] === '1' ? ' on' : '');
+    }
+    document.getElementById('btnState').textContent = 'Trạng thái: ' + st;
+    document.getElementById('lineModeTxt').textContent = inv ? 'Line: TRẮNG' : 'Line: ĐEN';
+    const b = document.getElementById('statusBadge');
+    if (st === 'CAL') { b.textContent = 'ĐANG CALI...'; b.className = 'badge cal'; }
+    else { b.textContent = 'Đã kết nối'; b.className = 'badge ok'; }
+    if (document.activeElement !== document.getElementById('spdSlider')) {
+      document.getElementById('spdSlider').value = spd;
+      document.getElementById('spdVal').textContent = spd;
+    }
+  } else if (line) {
+    addLog('< ' + line);
+  }
+}
+</script>
+</body>
+</html>

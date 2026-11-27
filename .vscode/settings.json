@@ -1,0 +1,11 @@
+{
+    "cmake.sourceDirectory": "${workspaceFolder}/firmware",
+    "files.exclude": {
+        "**/.pio": true,
+        "**/.gradle": true,
+        "app_ble/android/app/build": true,
+        "app_ble/android/build": true,
+        "firmware/sdkconfig.esp32c3_supermini": true,
+        "CODE_DO_LINE-main": true
+    }
+}

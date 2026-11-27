@@ -1,0 +1,16 @@
+# ESP-IDF / PlatformIO
+firmware/.pio/
+firmware/build/
+firmware/sdkconfig.esp32c3_supermini
+firmware/sdkconfig.old
+
+# Android Gradle
+app_ble/android/.gradle/
+app_ble/android/app/build/
+app_ble/android/build/
+app_ble/android/local.properties
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,54 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "🔨 1. Biên dịch (Build Firmware)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" build",
+            "cwd": "${workspaceFolder}/firmware"
+        },
+        {
+            "name": "⚡ 2. Nạp Code vào ESP32-C3 (Flash)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" flash",
+            "cwd": "${workspaceFolder}/firmware"
+        },
+        {
+            "name": "🚀 3. Biên dịch + Nạp + Xem Log (Flash & Monitor)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" flash-monitor",
+            "cwd": "${workspaceFolder}/firmware"
+        },
+        {
+            "name": "📺 4. Xem Log Serial & Cảm Biến (Monitor)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" monitor",
+            "cwd": "${workspaceFolder}/firmware"
+        },
+        {
+            "name": "🔍 5. Kiểm tra chân cảm biến & cổng COM",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" check-pins",
+            "cwd": "${workspaceFolder}/firmware"
+        },
+        {
+            "name": "🧹 6. Dọn sạch bản build (Clean)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" clean",
+            "cwd": "${workspaceFolder}/firmware"
+        },
+        {
+            "name": "🎛️ 7. Mở Bảng Điều Khiển Tương Tác (Menu)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/esp_tool.ps1\" menu",
+            "cwd": "${workspaceFolder}/firmware"
+        }
+    ]
+}
